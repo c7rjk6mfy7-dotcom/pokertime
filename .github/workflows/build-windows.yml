@@ -1,0 +1,52 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build for Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install kivy==2.3.0 pyinstaller
+
+      - name: Build EXE with PyInstaller
+        run: |
+          pyinstaller --noconfirm --onefile --windowed `
+            --name "PokerHouseTimer" `
+            --add-data "pokertimer.kv;." `
+            --add-data "back.png;." `
+            --add-data "toasty.mp3;." `
+            --add-data "font.ttf;." `
+            --add-data "gear.png;." `
+            --add-data "card.png;." `
+            --add-data "card1.png;." `
+            --add-data "card2.png;." `
+            --add-data "card3.png;." `
+            --add-data "card4.png;." `
+            --add-data "f1.png;." `
+            --add-data "f2.png;." `
+            --add-data "f3.png;." `
+            --add-data "f4.png;." `
+            main.py
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: PokerHouseTimer-Windows
+          path: dist/PokerHouseTimer.exe
+          if-no-files-found: error
