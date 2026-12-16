@@ -33,18 +33,18 @@
             allow_stretch: True
             keep_ratio: False
 
-        # ---- Затемнение (светлее: 0.15 вместо 0.4) ----
+        # ---- Затемнение (ещё светлее: 0.05) ----
         Widget:
             size_hint: (1, 1)
             pos_hint: {'x': 0, 'y': 0}
             canvas:
                 Color:
-                    rgba: 0, 0, 0, 0.15
+                    rgba: 0, 0, 0, 0.05
                 Rectangle:
                     pos: self.pos
                     size: self.size
 
-        # ---- Контент (поднят вверх) ----
+        # ---- Контент по центру ----
         BoxLayout:
             orientation: 'vertical'
             size_hint: (1, 1)
@@ -52,10 +52,10 @@
             padding: dp(20), dp(10), dp(20), dp(90)
             spacing: dp(2)
 
-            # Маленький отступ сверху
+            # ---- Верхняя часть (логотип + подпись time:) ----
+            # Эта распорка выталкивает центральный блок вниз, к середине
             Widget:
-                size_hint_y: None
-                height: dp(5)
+                size_hint_y: 0.18
 
             # ---- ЛОГОТИП ----
             BoxLayout:
@@ -118,7 +118,7 @@
 
             Widget:
                 size_hint_y: None
-                height: dp(5)
+                height: dp(8)
 
             # ---- time: ----
             Label:
@@ -140,7 +140,7 @@
 
             Widget:
                 size_hint_y: None
-                height: dp(5)
+                height: dp(8)
 
             # ---- level N ----
             Label:
@@ -180,7 +180,7 @@
 
             Widget:
                 size_hint_y: None
-                height: dp(5)
+                height: dp(6)
 
             # ---- next ----
             Label:
@@ -190,9 +190,10 @@
                 size_hint_y: None
                 height: dp(36)
 
-            # Большая распорка снизу — прижимает всё вверх
+            # ---- Нижняя распорка ----
+            # В сумме с верхней (0.18) и паддингом снизу (90) это держит таймер около центра
             Widget:
-                size_hint_y: 1
+                size_hint_y: 0.28
 
         # ---- Слой падающих карт ----
         CardsLayer:
