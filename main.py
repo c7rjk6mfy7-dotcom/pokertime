@@ -4,6 +4,16 @@ import random
 import sys
 import traceback
 
+from kivy.resources import resource_add_path
+
+# -------- Регистрация пути к ресурсам для Kivy (важно для .exe) --------
+if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
+    resource_add_path(sys._MEIPASS)
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    resource_add_path(BASE_DIR)
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
@@ -17,12 +27,6 @@ from kivy.utils import get_color_from_hex, platform
 from kivy.lang import Builder
 from kivy.animation import Animation
 from kivy.metrics import dp
-
-# -------- Базовый путь для ресурсов (работает и в .exe, и в исходниках) --------
-if getattr(sys, 'frozen', False):
-    BASE_DIR = sys._MEIPASS
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # -------- Загрузка KV --------
 KV_PATH = os.path.join(BASE_DIR, 'pokertimer.kv')
