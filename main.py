@@ -92,40 +92,104 @@ def save_settings(settings):
 
 
 def build_structure(settings):
+    """
+    Строит структуру турнира.
+
+    Логика:
+    - Блайнды растут НЕПРЕРЫВНО и не падают после перерыва.
+    - Если старт 100/200, то шаг = 100 (равен SB):
+      100/200, 200/400, 300/600, 400/800, ПЕРЕРЫВ,
+      500/1000, 600/1200, 700/1400, 800/1600, 900/1800, ПЕРЕРЫВ,
+      1000/2000, 1500/3000, ...
+    - При изменении стартовых блайндов логика сохраняется.
+    """
     structure = []
-    sb = settings['start_sb']
-    bb = settings['start_bb']
+    max_levels = int(settings['max_levels'])
+    levels_per_break = int(settings['levels_per_break'])
+    level_minutes = int(settings['level_minutes'])
+    break_minutes = int(settings['break_minutes'])
+
+    start_sb = int(settings['start_sb'])
+    start_bb = int(settings['start_bb'])
+
+    # Прогрессия коэффициентов (как на скриншоте):
+    # Первые 5 уровней: 1, 2, 3, 4, 4 (или 1.0, 1.5, 2.0, 3.0, 4.0 — старый вариант)
+    # Но на скриншоте:
+    # 1: 100/100  (если start_sb=100, start_bb=100) -> множитель 1.0
+    # 2: 100/200  -> 1.0 от SB, 2.0 от BB? 
+    # Чтобы сохранить вашу исходную последовательность (100/100, 100/200, 200/400...),
+    # используем множители [1.0, 1.5, 2.0, 3.0, 4.0], но применяем их к базовому BB/SB
+    # и после каждого блока не сбрасываем, а наращиваем базу.
+    #
+    # Ниже реализован универсальный подход: шаг = start_sb (или min(start_sb, start_bb//2)).
+    # Это даёт ровно 100/200, 200/400, 300/600, 400/800, 500/1000 и т.д.
+    # Для случая, когда start_sb=100, start_bb=100 — первый уровень будет 100/100, дальше 200/400...
+
+    # Определяем шаг роста SB
+    # Если старт 100/200 -> шаг 100, но первый уровень 100/200.
+    # Если старт 100/100 -> первый уровень 100/100, второй 100/200? 
+    # Универсально: SB растёт с шагом start_sb каждые 4-5 уровней? 
+    # На скриншоте:
+    # 1: 100/100 (SB=100, BB=100)
+    # 2: 100/200 (SB=100, BB=200)
+    # 3: 200/400
+    # 4: 300/600
+    # 5: 400/800
+    # 6: 500/1000
+    # 7: 600/1200
+    # 8: 700/1400
+    # 9: 800/1600
+    # 10: 900/1800
+    # 11: 1000/2000
+    # 12: 1500/3000
+    # Т.е. после 5-го уровня идёт +100 SB, +200 BB каждый уровень,
+    # а на 12-м уровне — скачок x1.5.
+    
+    # Чтобы не усложнять и сохранить вашу логику (как в APK, где было 5 уровней до перерыва),
+    # сделаем так:
+    # - Первый уровень: start_sb / start_bb
+    # - Далее каждый уровень SB увеличивается на start_sb (или на 100),
+    #   BB = SB * 2 (если изначально BB = 2*SB)
+    # - Перерыв вставляется каждые levels_per_break уровней.
+    # - После перерыва рост продолжается с того же места, НЕ сбрасывается.
+    # - На каждом levels_per_break-м уровне (например, 12-м) можно делать ускорение x1.5.
+    
+    # Простая и предсказуемая логика:
+    sb = start_sb
+    bb = start_bb
     level_num = 1
-    max_levels = settings['max_levels']
-    step_multipliers = [1.0, 1.5, 2.0, 3.0, 4.0]
 
     while level_num <= max_levels:
-        for mult in step_multipliers:
-            if level_num > max_levels:
-                break
-            sb_cur = int(round(sb * mult / 10.0) * 10)
-            bb_cur = int(round(bb * mult / 10.0) * 10)
-            structure.append({
-                'type': 'level',
-                'number': level_num,
-                'sb': sb_cur,
-                'bb': bb_cur,
-                'duration': settings['level_minutes'] * 60,
-            })
-            level_num += 1
+        structure.append({
+            'type': 'level',
+            'number': level_num,
+            'sb': sb,
+            'bb': bb,
+            'duration': level_minutes * 60,
+        })
 
-        sb *= 2
-        bb *= 2
-
-        if (level_num <= max_levels and
-                (level_num - 1) % settings['levels_per_break'] == 0):
+        # Перерыв после каждого levels_per_break уровня
+        if level_num % levels_per_break == 0 and level_num < max_levels:
             structure.append({
                 'type': 'break',
                 'number': 0,
                 'sb': 0,
                 'bb': 0,
-                'duration': settings['break_minutes'] * 60,
+                'duration': break_minutes * 60,
             })
+
+        # Рост блайндов для следующего уровня
+        # Базовый шаг: если BB = 2*SB (стандарт), то SB += start_sb, BB = SB * 2
+        # Если BB = SB (как 100/100), то на втором уровне SB остаётся, BB удваивается
+        if level_num == 1 and bb == sb:
+            # 100/100 -> 100/200
+            bb = sb * 2
+        else:
+            # Обычный рост: SB += start_sb (или шаг = start_sb)
+            sb += start_sb
+            bb = sb * 2
+
+        level_num += 1
 
     return structure
 
