@@ -4,9 +4,8 @@
 
 
 # ---- Стиль кнопок управления ----
-<CtrlBtn@Button>:
+<HoverCtrlBtn>:
     size_hint: (None, None)
-    size: dp(120), dp(76)
     background_normal: ''
     background_down: ''
     background_color: 0, 0, 0, 0.45
@@ -52,7 +51,6 @@
             padding: dp(20), dp(10), dp(20), dp(100)
             spacing: dp(4)
 
-            # ---- Верхняя распорка (логотип чуть выше) ----
             Widget:
                 size_hint_y: 0.16
 
@@ -115,7 +113,6 @@
                 Widget:
                     size_hint_x: 0.12
 
-            # ---- Распорка между логотипом и таймером ----
             Widget:
                 size_hint_y: 0.06
 
@@ -127,7 +124,7 @@
                 size_hint_y: None
                 height: dp(36)
 
-            # ---- Таймер (крупнее) ----
+            # ---- Таймер ----
             Label:
                 id: lbl_timer
                 text: root.timer_text
@@ -137,11 +134,10 @@
                 size_hint_y: None
                 height: dp(175)
 
-            # ---- Распорка, чтобы level/SB/BB/next ушли ниже ----
             Widget:
                 size_hint_y: 0.14
 
-            # ---- level N (крупнее) ----
+            # ---- level N ----
             Label:
                 text: root.level_text
                 color: 0.9, 0.9, 0.9, 1
@@ -149,7 +145,7 @@
                 size_hint_y: None
                 height: dp(48)
 
-            # ---- SB/BB (крупнее) ----
+            # ---- SB/BB ----
             BoxLayout:
                 orientation: 'horizontal'
                 size_hint_y: None
@@ -181,7 +177,7 @@
                 size_hint_y: None
                 height: dp(10)
 
-            # ---- next (крупнее) ----
+            # ---- next ----
             Label:
                 text: root.next_text
                 color: 0.85, 0.85, 0.85, 1
@@ -189,7 +185,6 @@
                 size_hint_y: None
                 height: dp(44)
 
-            # ---- Нижняя распорка (заполняет остаток) ----
             Widget:
                 size_hint_y: 0.22
 
@@ -199,7 +194,7 @@
             size_hint: (1, 1)
             pos_hint: {'x': 0, 'y': 0}
 
-        # ---- ПАНЕЛЬ КНОПОК ВНИЗУ (крупнее) ----
+        # ---- ПАНЕЛЬ КНОПОК ВНИЗУ ----
         BoxLayout:
             orientation: 'horizontal'
             size_hint: (None, None)
@@ -207,21 +202,21 @@
             pos_hint: {'center_x': 0.5, 'y': 0.03}
             spacing: dp(18)
 
-            CtrlBtn:
+            HoverCtrlBtn:
                 text: "<<"
                 on_release: root.prev_level()
 
-            CtrlBtn:
+            HoverCtrlBtn:
                 id: btn_play
                 text: root.play_icon
                 focus: True
                 on_release: root.toggle_timer()
 
-            CtrlBtn:
+            HoverCtrlBtn:
                 text: ">>"
                 on_release: root.next_level()
 
-            CtrlBtn:
+            HoverCtrlBtn:
                 text: "MENU"
                 font_size: sp(20)
                 on_release: root.open_settings()
@@ -284,7 +279,7 @@
                     size_hint_x: 0.5
                 TextInput:
                     id: inp_bb
-                    text: "200"
+                    text: "100"
                     input_filter: 'int'
                     multiline: False
                     font_size: sp(20)
