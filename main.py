@@ -60,7 +60,7 @@ TIMER_WHITE = get_color_from_hex('#ffffff')
 # -------- Настройки по умолчанию --------
 DEFAULT_SETTINGS = {
     'start_sb': 100,
-    'start_bb': 200,
+    'start_bb': 100,   # ВАЖНО: теперь старт 100/100!
     'level_minutes': 15,
     'break_minutes': 10,
     'levels_per_break': 5,
@@ -93,15 +93,33 @@ def save_settings(settings):
 
 def build_structure(settings):
     """
-    Строит структуру турнира.
+    Строит структуру турнира по точной схеме:
 
-    Логика:
-    - Блайнды растут НЕПРЕРЫВНО и не падают после перерыва.
-    - Если старт 100/200, то шаг = 100 (равен SB):
-      100/200, 200/400, 300/600, 400/800, ПЕРЕРЫВ,
-      500/1000, 600/1200, 700/1400, 800/1600, 900/1800, ПЕРЕРЫВ,
-      1000/2000, 1500/3000, ...
-    - При изменении стартовых блайндов логика сохраняется.
+    Блок 1 (до 1-го перерыва):
+      1: 100/100  (стартовый уровень)
+      2: 100/200
+      3: 200/400
+      4: 300/600
+      5: 400/800
+    Перерыв 1
+
+    Блок 2 (до 2-го перерыва):
+      6: 500/1000
+      7: 600/1200
+      8: 700/1400
+      9: 800/1600
+      10: 900/1800
+    Перерыв 2
+
+    Блок 3 (после 2-го перерыва, с шагом x1.5):
+      11: 1000/2000
+      12: 1500/3000
+      13: 2000/4000
+      14: 3000/6000
+      15: 4000/8000
+    Перерыв 3
+
+    И далее по тому же принципу.
     """
     structure = []
     max_levels = int(settings['max_levels'])
@@ -112,64 +130,90 @@ def build_structure(settings):
     start_sb = int(settings['start_sb'])
     start_bb = int(settings['start_bb'])
 
-    # Прогрессия коэффициентов (как на скриншоте):
-    # Первые 5 уровней: 1, 2, 3, 4, 4 (или 1.0, 1.5, 2.0, 3.0, 4.0 — старый вариант)
-    # Но на скриншоте:
-    # 1: 100/100  (если start_sb=100, start_bb=100) -> множитель 1.0
-    # 2: 100/200  -> 1.0 от SB, 2.0 от BB? 
-    # Чтобы сохранить вашу исходную последовательность (100/100, 100/200, 200/400...),
-    # используем множители [1.0, 1.5, 2.0, 3.0, 4.0], но применяем их к базовому BB/SB
-    # и после каждого блока не сбрасываем, а наращиваем базу.
-    #
-    # Ниже реализован универсальный подход: шаг = start_sb (или min(start_sb, start_bb//2)).
-    # Это даёт ровно 100/200, 200/400, 300/600, 400/800, 500/1000 и т.д.
-    # Для случая, когда start_sb=100, start_bb=100 — первый уровень будет 100/100, дальше 200/400...
+    # Гарантируем, что первый уровень будет 100/100 (или start_sb/start_sb),
+    # даже если в старых настройках сохранено 100/200.
+    base_sb = start_sb
+    base_bb = start_sb  # для уровня 1 всегда SB = BB
 
-    # Определяем шаг роста SB
-    # Если старт 100/200 -> шаг 100, но первый уровень 100/200.
-    # Если старт 100/100 -> первый уровень 100/100, второй 100/200? 
-    # Универсально: SB растёт с шагом start_sb каждые 4-5 уровней? 
-    # На скриншоте:
-    # 1: 100/100 (SB=100, BB=100)
-    # 2: 100/200 (SB=100, BB=200)
-    # 3: 200/400
-    # 4: 300/600
-    # 5: 400/800
-    # 6: 500/1000
-    # 7: 600/1200
-    # 8: 700/1400
-    # 9: 800/1600
-    # 10: 900/1800
-    # 11: 1000/2000
-    # 12: 1500/3000
-    # Т.е. после 5-го уровня идёт +100 SB, +200 BB каждый уровень,
-    # а на 12-м уровне — скачок x1.5.
-    
-    # Чтобы не усложнять и сохранить вашу логику (как в APK, где было 5 уровней до перерыва),
-    # сделаем так:
-    # - Первый уровень: start_sb / start_bb
-    # - Далее каждый уровень SB увеличивается на start_sb (или на 100),
-    #   BB = SB * 2 (если изначально BB = 2*SB)
-    # - Перерыв вставляется каждые levels_per_break уровней.
-    # - После перерыва рост продолжается с того же места, НЕ сбрасывается.
-    # - На каждом levels_per_break-м уровне (например, 12-м) можно делать ускорение x1.5.
-    
-    # Простая и предсказуемая логика:
-    sb = start_sb
-    bb = start_bb
+    # Шаги внутри блока: [1.0, 1.5, 2.0, 3.0, 4.0] от базы блока
+    step_multipliers = [1.0, 1.5, 2.0, 3.0, 4.0]
+
     level_num = 1
+    block_base_sb = base_sb
 
+    # Первый уровень — всегда 100/100 (базовый)
+    # Дальше идут блоки по 4 уровня + перерыв, потом блоки по 5 уровней с шагом x1.5
+    # Но проще: делаем первый уровень отдельно, а дальше генерируем блоками по 5.
+    
+    # Уровень 1: 100/100
+    structure.append({
+        'type': 'level',
+        'number': level_num,
+        'sb': base_sb,
+        'bb': base_bb,
+        'duration': level_minutes * 60,
+    })
+    level_num += 1
+
+    # Дальше генерируем оставшиеся уровни блоками по 5 (levels_per_break)
+    # Внутри первого блока (уровни 2-5): 100/200, 200/400, 300/600, 400/800
+    # Внутри второго блока (уровни 6-10): 500/1000 ... 900/1800
+    # Внутри третьего и далее: 1000/2000, 1500/3000, 2000/4000, 3000/6000, 4000/8000 ...
+    
+    block_index = 0
     while level_num <= max_levels:
-        structure.append({
-            'type': 'level',
-            'number': level_num,
-            'sb': sb,
-            'bb': bb,
-            'duration': level_minutes * 60,
-        })
+        if block_index == 0:
+            # Первый блок (после стартового 100/100): 4 уровня
+            mults = [1.0, 2.0, 3.0, 4.0]  # SB: 100, 200, 300, 400; BB = SB*2
+            for m in mults:
+                if level_num > max_levels:
+                    break
+                sb_cur = int(base_sb * m)
+                bb_cur = int(sb_cur * 2)
+                structure.append({
+                    'type': 'level',
+                    'number': level_num,
+                    'sb': sb_cur,
+                    'bb': bb_cur,
+                    'duration': level_minutes * 60,
+                })
+                level_num += 1
+            block_base_sb = base_sb * 5  # 500 для следующего блока
+        elif block_index == 1:
+            # Второй блок: 5 уровней 500..900 с шагом 100
+            for i in range(5):
+                if level_num > max_levels:
+                    break
+                sb_cur = block_base_sb + i * base_sb
+                bb_cur = sb_cur * 2
+                structure.append({
+                    'type': 'level',
+                    'number': level_num,
+                    'sb': sb_cur,
+                    'bb': bb_cur,
+                    'duration': level_minutes * 60,
+                })
+                level_num += 1
+            block_base_sb = block_base_sb * 2  # 1000 для следующего блока
+        else:
+            # Третий и последующие блоки: 1000, 1500, 2000, 3000, 4000 (относительно 1000)
+            for m in step_multipliers:
+                if level_num > max_levels:
+                    break
+                sb_cur = int(block_base_sb * m)
+                bb_cur = sb_cur * 2
+                structure.append({
+                    'type': 'level',
+                    'number': level_num,
+                    'sb': sb_cur,
+                    'bb': bb_cur,
+                    'duration': level_minutes * 60,
+                })
+                level_num += 1
+            block_base_sb *= 5  # следующий блок будет от 5000
 
-        # Перерыв после каждого levels_per_break уровня
-        if level_num % levels_per_break == 0 and level_num < max_levels:
+        # Вставляем перерыв, если ещё есть уровни
+        if level_num <= max_levels:
             structure.append({
                 'type': 'break',
                 'number': 0,
@@ -177,19 +221,7 @@ def build_structure(settings):
                 'bb': 0,
                 'duration': break_minutes * 60,
             })
-
-        # Рост блайндов для следующего уровня
-        # Базовый шаг: если BB = 2*SB (стандарт), то SB += start_sb, BB = SB * 2
-        # Если BB = SB (как 100/100), то на втором уровне SB остаётся, BB удваивается
-        if level_num == 1 and bb == sb:
-            # 100/100 -> 100/200
-            bb = sb * 2
-        else:
-            # Обычный рост: SB += start_sb (или шаг = start_sb)
-            sb += start_sb
-            bb = sb * 2
-
-        level_num += 1
+        block_index += 1
 
     return structure
 
@@ -258,8 +290,8 @@ class MainScreen(Screen):
     running       = BooleanProperty(False)
     timer_text    = StringProperty("15:00")
     level_text    = StringProperty("level 1")
-    blinds_text   = StringProperty("100/200")
-    next_text     = StringProperty("next: 200/400")
+    blinds_text   = StringProperty("100/100")
+    next_text     = StringProperty("next: 100/200")
     play_icon     = StringProperty(">")
 
     def __init__(self, **kwargs):
@@ -419,7 +451,7 @@ class SettingsScreen(Screen):
     def _collect(self):
         return {
             'start_sb': max(1, int(self.ids.inp_sb.text or 100)),
-            'start_bb': max(1, int(self.ids.inp_bb.text or 200)),
+            'start_bb': max(1, int(self.ids.inp_bb.text or 100)),
             'level_minutes': max(1, int(self.ids.inp_level_min.text or 15)),
             'break_minutes': max(1, int(self.ids.inp_break_min.text or 10)),
             'levels_per_break': max(1, int(self.ids.inp_per_break.text or 5)),
