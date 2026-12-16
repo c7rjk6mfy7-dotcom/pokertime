@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import sys
 import traceback
 
 from kivy.app import App
@@ -17,8 +18,14 @@ from kivy.lang import Builder
 from kivy.animation import Animation
 from kivy.metrics import dp
 
+# -------- Базовый путь для ресурсов (работает и в .exe, и в исходниках) --------
+if getattr(sys, 'frozen', False):
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # -------- Загрузка KV --------
-KV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pokertimer.kv')
+KV_PATH = os.path.join(BASE_DIR, 'pokertimer.kv')
 try:
     Builder.load_file(KV_PATH)
 except Exception:
@@ -26,7 +33,6 @@ except Exception:
     traceback.print_exc()
 
 # -------- Пути к ресурсам --------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TOASTY_PATH = os.path.join(BASE_DIR, 'toasty.mp3')
 
 CARD_FILES_CANDIDATES = [
