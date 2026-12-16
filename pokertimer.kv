@@ -3,15 +3,15 @@
 #:import get_color_from_hex kivy.utils.get_color_from_hex
 
 
-# ---- Стиль кнопок управления (упрощённый, без Unicode) ----
+# ---- Стиль кнопок управления ----
 <CtrlBtn@Button>:
     size_hint: (None, None)
-    size: dp(110), dp(70)
+    size: dp(120), dp(76)
     background_normal: ''
     background_down: ''
     background_color: 0, 0, 0, 0.45
     color: 1, 1, 1, 0.95
-    font_size: sp(26)
+    font_size: sp(28)
     bold: True
 
 
@@ -33,7 +33,7 @@
             allow_stretch: True
             keep_ratio: False
 
-        # ---- Затемнение (ещё светлее: 0.05) ----
+        # ---- Затемнение (светло: 0.05) ----
         Widget:
             size_hint: (1, 1)
             pos_hint: {'x': 0, 'y': 0}
@@ -44,49 +44,48 @@
                     pos: self.pos
                     size: self.size
 
-        # ---- Контент по центру ----
+        # ---- Основной вертикальный контейнер ----
         BoxLayout:
             orientation: 'vertical'
             size_hint: (1, 1)
             pos_hint: {'x': 0, 'y': 0}
-            padding: dp(20), dp(10), dp(20), dp(90)
-            spacing: dp(2)
+            padding: dp(20), dp(10), dp(20), dp(100)
+            spacing: dp(4)
 
-            # ---- Верхняя часть (логотип + подпись time:) ----
-            # Эта распорка выталкивает центральный блок вниз, к середине
+            # ---- Верхняя распорка (логотип чуть выше) ----
             Widget:
-                size_hint_y: 0.18
+                size_hint_y: 0.16
 
-            # ---- ЛОГОТИП ----
+            # ---- ЛОГОТИП (крупнее) ----
             BoxLayout:
                 orientation: 'horizontal'
                 size_hint_y: None
-                height: dp(75)
+                height: dp(95)
                 spacing: dp(0)
 
                 Widget:
-                    size_hint_x: 0.18
+                    size_hint_x: 0.12
 
                 Label:
                     text: "P"
                     font_name: "font.ttf"
                     color: get_color_from_hex('#610C0C')
-                    font_size: sp(56)
+                    font_size: sp(68)
                     size_hint_x: None
-                    width: dp(45)
+                    width: dp(55)
                 Image:
                     source: "f2.png"
                     size_hint_x: None
-                    width: dp(56)
+                    width: dp(68)
                     allow_stretch: True
                     keep_ratio: True
                 Label:
                     text: "KER"
                     font_name: "font.ttf"
                     color: get_color_from_hex('#610C0C')
-                    font_size: sp(56)
+                    font_size: sp(68)
                     size_hint_x: None
-                    width: dp(130)
+                    width: dp(160)
 
                 Widget:
                     size_hint_x: None
@@ -96,104 +95,103 @@
                     text: "H"
                     font_name: "font.ttf"
                     color: get_color_from_hex('#610C0C')
-                    font_size: sp(56)
+                    font_size: sp(68)
                     size_hint_x: None
-                    width: dp(45)
+                    width: dp(55)
                 Image:
                     source: "f1.png"
                     size_hint_x: None
-                    width: dp(56)
+                    width: dp(68)
                     allow_stretch: True
                     keep_ratio: True
                 Label:
                     text: "USE"
                     font_name: "font.ttf"
                     color: get_color_from_hex('#610C0C')
-                    font_size: sp(56)
+                    font_size: sp(68)
                     size_hint_x: None
-                    width: dp(140)
+                    width: dp(170)
 
                 Widget:
-                    size_hint_x: 0.18
+                    size_hint_x: 0.12
 
+            # ---- Распорка между логотипом и таймером ----
             Widget:
-                size_hint_y: None
-                height: dp(8)
+                size_hint_y: 0.06
 
             # ---- time: ----
             Label:
                 text: "time:"
                 color: 1, 1, 1, 1
-                font_size: sp(24)
+                font_size: sp(30)
                 size_hint_y: None
-                height: dp(30)
+                height: dp(36)
 
-            # ---- Таймер ----
+            # ---- Таймер (крупнее) ----
             Label:
                 id: lbl_timer
                 text: root.timer_text
                 color: 1, 1, 1, 1
-                font_size: sp(130)
+                font_size: sp(160)
                 bold: True
                 size_hint_y: None
-                height: dp(140)
+                height: dp(175)
 
+            # ---- Распорка, чтобы level/SB/BB/next ушли ниже ----
             Widget:
-                size_hint_y: None
-                height: dp(8)
+                size_hint_y: 0.14
 
-            # ---- level N ----
+            # ---- level N (крупнее) ----
             Label:
                 text: root.level_text
                 color: 0.9, 0.9, 0.9, 1
-                font_size: sp(32)
+                font_size: sp(40)
                 size_hint_y: None
-                height: dp(40)
+                height: dp(48)
 
-            # ---- SB/BB ----
+            # ---- SB/BB (крупнее) ----
             BoxLayout:
                 orientation: 'horizontal'
                 size_hint_y: None
-                height: dp(60)
-                spacing: dp(8)
+                height: dp(76)
+                spacing: dp(10)
 
                 Widget:
-                    size_hint_x: 0.2
+                    size_hint_x: 0.16
 
                 Label:
                     text: "SB/BB:"
                     color: 1, 1, 1, 1
-                    font_size: sp(34)
+                    font_size: sp(40)
                     size_hint_x: None
-                    width: dp(150)
+                    width: dp(170)
 
                 Label:
                     text: root.blinds_text
                     color: 1, 1, 1, 1
-                    font_size: sp(60)
+                    font_size: sp(72)
                     bold: True
                     size_hint_x: None
-                    width: dp(320)
+                    width: dp(360)
 
                 Widget:
-                    size_hint_x: 0.2
+                    size_hint_x: 0.16
 
             Widget:
                 size_hint_y: None
-                height: dp(6)
+                height: dp(10)
 
-            # ---- next ----
+            # ---- next (крупнее) ----
             Label:
                 text: root.next_text
                 color: 0.85, 0.85, 0.85, 1
-                font_size: sp(28)
+                font_size: sp(34)
                 size_hint_y: None
-                height: dp(36)
+                height: dp(44)
 
-            # ---- Нижняя распорка ----
-            # В сумме с верхней (0.18) и паддингом снизу (90) это держит таймер около центра
+            # ---- Нижняя распорка (заполняет остаток) ----
             Widget:
-                size_hint_y: 0.28
+                size_hint_y: 0.22
 
         # ---- Слой падающих карт ----
         CardsLayer:
@@ -201,13 +199,13 @@
             size_hint: (1, 1)
             pos_hint: {'x': 0, 'y': 0}
 
-        # ---- ПАНЕЛЬ КНОПОК ВНИЗУ ----
+        # ---- ПАНЕЛЬ КНОПОК ВНИЗУ (крупнее) ----
         BoxLayout:
             orientation: 'horizontal'
             size_hint: (None, None)
-            size: dp(560), dp(80)
+            size: dp(600), dp(86)
             pos_hint: {'center_x': 0.5, 'y': 0.03}
-            spacing: dp(16)
+            spacing: dp(18)
 
             CtrlBtn:
                 text: "<<"
@@ -225,7 +223,7 @@
 
             CtrlBtn:
                 text: "MENU"
-                font_size: sp(18)
+                font_size: sp(20)
                 on_release: root.open_settings()
 
 
