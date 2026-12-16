@@ -178,7 +178,7 @@ def build_structure(settings):
     return structure
 
 
-# ================== КНОПКА С РАЗВОРАЧИВАНИЕМ ПО ВЫСОТЕ ПРИ НАВЕДЕНИИ ==================
+# ================== КНОПКА С РАЗВОРАЧИВАНИЕМ ПО ВЫСОТЕ И СКРЫТИЕМ ТЕКСТА ==================
 class HoverCtrlBtn(Button):
     base_width = NumericProperty(dp(110))
     collapsed_height = NumericProperty(dp(10))   # тонкая горизонтальная полоска
@@ -191,6 +191,8 @@ class HoverCtrlBtn(Button):
         self.text_size = (self.width, None)
         self.halign = 'center'
         self.valign = 'middle'
+        # В свёрнутом виде текст прозрачный
+        self.color = (1, 1, 1, 0)
         Window.bind(mouse_pos=self._on_mouse_pos)
 
     def _on_mouse_pos(self, window, pos):
@@ -204,9 +206,11 @@ class HoverCtrlBtn(Button):
 
     def on_enter(self, *args):
         Animation(height=self.expanded_height, duration=0.15, t='out_quad').start(self)
+        Animation(color=(1, 1, 1, 0.95), duration=0.15).start(self)
 
     def on_leave(self, *args):
         Animation(height=self.collapsed_height, duration=0.15, t='out_quad').start(self)
+        Animation(color=(1, 1, 1, 0), duration=0.15).start(self)
 
 
 # ================== ПАДАЮЩАЯ КАРТА ==================
