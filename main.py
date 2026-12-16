@@ -27,7 +27,6 @@ from kivy.utils import get_color_from_hex, platform
 from kivy.lang import Builder
 from kivy.animation import Animation
 from kivy.metrics import dp
-from kivy.uix.behaviors import HoverBehavior
 from kivy.uix.button import Button
 
 # -------- Загрузка KV --------
@@ -180,7 +179,7 @@ def build_structure(settings):
 
 
 # ================== КНОПКА С РАЗВОРАЧИВАНИЕМ ПО ВЫСОТЕ ПРИ НАВЕДЕНИИ ==================
-class HoverCtrlBtn(HoverBehavior, Button):
+class HoverCtrlBtn(Button):
     base_width = NumericProperty(dp(110))
     collapsed_height = NumericProperty(dp(10))   # тонкая горизонтальная полоска
     expanded_height = NumericProperty(dp(70))    # нормальный размер при наведении
@@ -192,6 +191,16 @@ class HoverCtrlBtn(HoverBehavior, Button):
         self.text_size = (self.width, None)
         self.halign = 'center'
         self.valign = 'middle'
+        Window.bind(mouse_pos=self._on_mouse_pos)
+
+    def _on_mouse_pos(self, window, pos):
+        if not self.get_root_window():
+            return
+        inside = self.collide_point(*self.to_widget(*pos))
+        if inside:
+            self.on_enter()
+        else:
+            self.on_leave()
 
     def on_enter(self, *args):
         Animation(height=self.expanded_height, duration=0.15, t='out_quad').start(self)
