@@ -27,6 +27,8 @@ from kivy.utils import get_color_from_hex, platform
 from kivy.lang import Builder
 from kivy.animation import Animation
 from kivy.metrics import dp
+from kivy.uix.behaviors import HoverBehavior
+from kivy.uix.button import Button
 
 # -------- Загрузка KV --------
 KV_PATH = os.path.join(BASE_DIR, 'pokertimer.kv')
@@ -60,7 +62,7 @@ TIMER_WHITE = get_color_from_hex('#ffffff')
 # -------- Настройки по умолчанию --------
 DEFAULT_SETTINGS = {
     'start_sb': 100,
-    'start_bb': 100,   # ВАЖНО: теперь старт 100/100!
+    'start_bb': 100,
     'level_minutes': 15,
     'break_minutes': 10,
     'levels_per_break': 5,
@@ -92,79 +94,33 @@ def save_settings(settings):
 
 
 def build_structure(settings):
-    """
-    Строит структуру турнира по точной схеме:
-
-    Блок 1 (до 1-го перерыва):
-      1: 100/100  (стартовый уровень)
-      2: 100/200
-      3: 200/400
-      4: 300/600
-      5: 400/800
-    Перерыв 1
-
-    Блок 2 (до 2-го перерыва):
-      6: 500/1000
-      7: 600/1200
-      8: 700/1400
-      9: 800/1600
-      10: 900/1800
-    Перерыв 2
-
-    Блок 3 (после 2-го перерыва, с шагом x1.5):
-      11: 1000/2000
-      12: 1500/3000
-      13: 2000/4000
-      14: 3000/6000
-      15: 4000/8000
-    Перерыв 3
-
-    И далее по тому же принципу.
-    """
     structure = []
     max_levels = int(settings['max_levels'])
     levels_per_break = int(settings['levels_per_break'])
     level_minutes = int(settings['level_minutes'])
     break_minutes = int(settings['break_minutes'])
 
-    start_sb = int(settings['start_sb'])
-    start_bb = int(settings['start_bb'])
+    base_sb = int(settings['start_sb'])
+    base_bb = base_sb
 
-    # Гарантируем, что первый уровень будет 100/100 (или start_sb/start_sb),
-    # даже если в старых настройках сохранено 100/200.
-    base_sb = start_sb
-    base_bb = start_sb  # для уровня 1 всегда SB = BB
-
-    # Шаги внутри блока: [1.0, 1.5, 2.0, 3.0, 4.0] от базы блока
     step_multipliers = [1.0, 1.5, 2.0, 3.0, 4.0]
-
     level_num = 1
     block_base_sb = base_sb
-
-    # Первый уровень — всегда 100/100 (базовый)
-    # Дальше идут блоки по 4 уровня + перерыв, потом блоки по 5 уровней с шагом x1.5
-    # Но проще: делаем первый уровень отдельно, а дальше генерируем блоками по 5.
-    
-    # Уровень 1: 100/100
-    structure.append({
-        'type': 'level',
-        'number': level_num,
-        'sb': base_sb,
-        'bb': base_bb,
-        'duration': level_minutes * 60,
-    })
-    level_num += 1
-
-    # Дальше генерируем оставшиеся уровни блоками по 5 (levels_per_break)
-    # Внутри первого блока (уровни 2-5): 100/200, 200/400, 300/600, 400/800
-    # Внутри второго блока (уровни 6-10): 500/1000 ... 900/1800
-    # Внутри третьего и далее: 1000/2000, 1500/3000, 2000/4000, 3000/6000, 4000/8000 ...
-    
     block_index = 0
+
+    if max_levels >= 1:
+        structure.append({
+            'type': 'level',
+            'number': level_num,
+            'sb': base_sb,
+            'bb': base_bb,
+            'duration': level_minutes * 60,
+        })
+        level_num += 1
+
     while level_num <= max_levels:
         if block_index == 0:
-            # Первый блок (после стартового 100/100): 4 уровня
-            mults = [1.0, 2.0, 3.0, 4.0]  # SB: 100, 200, 300, 400; BB = SB*2
+            mults = [1.0, 2.0, 3.0, 4.0]
             for m in mults:
                 if level_num > max_levels:
                     break
@@ -178,9 +134,8 @@ def build_structure(settings):
                     'duration': level_minutes * 60,
                 })
                 level_num += 1
-            block_base_sb = base_sb * 5  # 500 для следующего блока
+            block_base_sb = base_sb * 5
         elif block_index == 1:
-            # Второй блок: 5 уровней 500..900 с шагом 100
             for i in range(5):
                 if level_num > max_levels:
                     break
@@ -194,9 +149,8 @@ def build_structure(settings):
                     'duration': level_minutes * 60,
                 })
                 level_num += 1
-            block_base_sb = block_base_sb * 2  # 1000 для следующего блока
+            block_base_sb = block_base_sb * 2
         else:
-            # Третий и последующие блоки: 1000, 1500, 2000, 3000, 4000 (относительно 1000)
             for m in step_multipliers:
                 if level_num > max_levels:
                     break
@@ -210,9 +164,8 @@ def build_structure(settings):
                     'duration': level_minutes * 60,
                 })
                 level_num += 1
-            block_base_sb *= 5  # следующий блок будет от 5000
+            block_base_sb *= 5
 
-        # Вставляем перерыв, если ещё есть уровни
         if level_num <= max_levels:
             structure.append({
                 'type': 'break',
@@ -224,6 +177,27 @@ def build_structure(settings):
         block_index += 1
 
     return structure
+
+
+# ================== КНОПКА С РАЗВОРАЧИВАНИЕМ ПО ВЫСОТЕ ПРИ НАВЕДЕНИИ ==================
+class HoverCtrlBtn(HoverBehavior, Button):
+    base_width = NumericProperty(dp(110))
+    collapsed_height = NumericProperty(dp(10))   # тонкая горизонтальная полоска
+    expanded_height = NumericProperty(dp(70))    # нормальный размер при наведении
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.size_hint = (None, None)
+        self.size = (self.base_width, self.collapsed_height)
+        self.text_size = (self.width, None)
+        self.halign = 'center'
+        self.valign = 'middle'
+
+    def on_enter(self, *args):
+        Animation(height=self.expanded_height, duration=0.15, t='out_quad').start(self)
+
+    def on_leave(self, *args):
+        Animation(height=self.collapsed_height, duration=0.15, t='out_quad').start(self)
 
 
 # ================== ПАДАЮЩАЯ КАРТА ==================
@@ -490,7 +464,6 @@ class PokerTimerApp(App):
         self.title = "Poker House Timer"
         Window.clearcolor = BG_GREEN
 
-        # Fullscreen — только для десктопа
         if platform in ('win', 'linux', 'macosx'):
             Window.fullscreen = 'auto'
             Window.borderless = True
