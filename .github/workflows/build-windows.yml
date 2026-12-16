@@ -25,6 +25,9 @@ jobs:
           pip install kivy==2.3.0 pyinstaller
 
       - name: Build EXE with PyInstaller
+        env:
+          KIVY_GL_BACKEND: mock
+          KIVY_VIDEO: null
         run: |
           pyinstaller --noconfirm --onefile --windowed `
             --name "PokerHouseTimer" `
@@ -50,3 +53,4 @@ jobs:
           name: PokerHouseTimer-Windows
           path: dist/PokerHouseTimer.exe
           if-no-files-found: error
+        
